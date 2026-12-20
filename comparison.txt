@@ -1,0 +1,135 @@
+LightBurn (lightburn-fill-7-speeds.rd) vs KizamuBeam (kizamubeam-fill-7-speeds.rd)
+KizamuBeam document: 7 fill layers, 50x50 mm squares at the same RD positions as LightBurn, speeds 100/200/300/400/500/250/350 mm/s,
+powers as LightBurn (laser 1), interval 0.11 mm (layer 0) / 0.10 mm (others), bi-directional, air on, scan offset table 100->0.6 ... 500->1.4,
+device Ruida top-right 1300x900, absolute, finish "stay". Stock overscan (2.5 %) -> none on Ruida scan layers.
+
+SUMMARY
+- Layers 1-6: every line (A8), every step (89), first move (88) byte-identical to LightBurn (500 lines each).
+- Layer table: Work Mode 2, speed, laser-1 powers, Min/Max points identical (except layer 0, see below).
+- Layer start: CA 01 01, CA 02 n, CA 01 30, CA 01 10, air, C9 02, C6 01/02, C6 12/13 = 0, CA 03 01 identical,
+  except LightBurn also sends laser-2 powers (C6 21/22 and C6 41/42 in the table) for this single-tube machine; we send laser 1 only.
+- Footer: Block End, Array End (EB), Block End, Set Memory 0x0320 (total laser-on length in mm), file sum, D7: same structure.
+  Value 172750 vs 172700 only because layer 0 has one more line (see below).
+Remaining differences (not changed, harmless):
+1. Layer 0 (interval 0.11 does not divide 50 mm): LightBurn centres 454 lines (245.915..196.085), KizamuBeam starts half an
+   interval from the edge and draws 455 lines (245.945..196.005). Same x, same shift, same 89 steps; fill geometry
+   (fillLines, all firmwares), at most half an interval. Header bounds/Process TopLeft follow from it.
+2. KizamuBeam sends "Air Assist Off" (CA 01 12) after the last line; LightBurn leaves it to the end of the job.
+3. Header metadata: layer colours, LightBurn's F2 element block / E7 37 / Array Add = min point / other E7 08 values;
+   KizamuBeam's E7 0A, E7 0B and MeerK40t E7 08 values (unchanged, known to work on the machine).
+
+DETAIL
+LightBurn : lightburn-fill-7-speeds.rd (56664 plain bytes)
+KizamuBeam: kizamubeam-fill-7-speeds.rd (56476 plain bytes)
+Decoded with rddump.py; "LB" left, "KB" right. Only non-identical rows are listed.
+
+--- HEADER (before first layer start): 114 vs 91 commands, 73 identical
+   Li Process TopLeft (706600, 196050)                           | Ki Process TopLeft (706600, 196005)
+   Li Document Min Point (706600, 196050)                        | Ki Document Min Point (706600, 196005)
+   Li Layer 0, Power 2 Min = 10.0%                               | Ki Layer 0, Color Part 0x000000 (BGR)
+   Li Layer 0, Power 2 Max = 20.0%                               | Ki 
+   Li Layer 0, Color Part 0x0000ff (BGR)                         | Ki 
+   Li Layer 0, Min Point (1107400, 196090)                       | Ki Layer 0, Min Point (1107400, 196005)
+   Li Layer 0, Max Point (1158600, 245920)                       | Ki Layer 0, Max Point (1158600, 245945)
+   Li Layer 0, MinPointEx (1107400, 196090)                      | Ki Layer 0, MinPointEx (1107400, 196005)
+   Li Layer 0, MaxPointEx (1158600, 245920)                      | Ki Layer 0, MaxPointEx (1158600, 245945)
+   Li Layer 1, Power 2 Min = 20.0%                               | Ki Layer 1, Color Part 0xff0000 (BGR)
+   Li Layer 1, Power 2 Max = 20.0%                               | Ki 
+   Li Layer 1, Color Part 0x00d0d0 (BGR)                         | Ki 
+   Li Layer 2, Power 2 Min = 10.0%                               | Ki Layer 2, Color Part 0x0000ff (BGR)
+   Li Layer 2, Power 2 Max = 20.0%                               | Ki 
+   Li Layer 2, Color Part 0x0080ff (BGR)                         | Ki 
+   Li Layer 3, Power 2 Min = 20.0%                               | Ki Layer 3, Color Part 0x00c000 (BGR)
+   Li Layer 3, Power 2 Max = 20.0%                               | Ki 
+   Li Layer 3, Color Part 0xa00000 (BGR)                         | Ki 
+   Li Layer 4, Power 2 Min = 20.0%                               | Ki Layer 4, Color Part 0x00c0c0 (BGR)
+   Li Layer 4, Power 2 Max = 20.0%                               | Ki 
+   Li Layer 4, Color Part 0x0000a0 (BGR)                         | Ki 
+   Li Layer 5, Power 2 Min = 20.0%                               | Ki Layer 5, Color Part 0x0080ff (BGR)
+   Li Layer 5, Power 2 Max = 20.0%                               | Ki 
+   Li Layer 5, Color Part 0x00a000 (BGR)                         | Ki 
+   Li Layer 6, Power 2 Min = 10.0%                               | Ki Layer 6, Color Part 0xc0c000 (BGR)
+   Li Layer 6, Power 2 Max = 20.0%                               | Ki 
+   Li Layer 6, Color Part 0x005ab4 (BGR)                         | Ki 
+   Li Element Max Index (0)                                      | Ki Feed Info 0
+   Li Element Name Max Index (0)                                 | Ki 
+   Li Element Index (0)                                          | Ki 
+   Li Element Name Index (0)                                     | Ki 
+   Li …                                                          | Ki … (4 more rows)
+   Li Element Array Add (0, 0)                                   | Ki 
+   Li Element Array Mirror (0)                                   | Ki 
+   Li Array Min Point (706600, 196050)                           | Ki Array En Mirror Cut 0
+   Li                                                            | Ki Array Min Point (706600, 196005)
+   Li Array Add (706600, 196050)                                 | Ki Array Add (0, 0)
+   Li Array Even Distance (1159900, 341950)                      | Ki Array Repeat (1, 1, 0, 1123, -3328, 4, 3480)
+   Li Array Repeat (1, 1, 0, 3541, 6656, 8, -1556)               | Ki 
+
+--- LAYER 0 start sequence: 13 vs 11 commands, 11 identical
+   Li Power 2 min = 10.0%                                        | Ki 
+   Li Power 2 max = 20.0%                                        | Ki 
+    motion: LB 909 cmds {'88': 1, 'a8': 454, '89': 453, 'e7': 1} | KB 911 cmds {'88': 1, 'a8': 455, '89': 454, 'e7': 1}
+    lines (A8): LB 454 | KB 455; first move LB Move Absolute (1157400, 245915) um | KB Move Absolute (1157400, 245945) um
+    step moves (89): LB ['Move Relative (+1200, -110)', 'Move Relative (-1200, -110)'] | KB ['Move Relative (+1200, -110)', 'Move Relative (-1200, -110)']
+    motion bytes identical: no (453 of 911 commands byte-equal at the same position)
+--- LAYER 0 motion: 909 vs 911 commands, 1 identical
+   Li Move Absolute (1157400, 245915) um                         | Ki Move Absolute (1157400, 245945) um
+   Li Cut Absolute (1107400, 245915) um                          | Ki Cut Absolute (1107400, 245945) um
+   Li Move Relative (+1200, -110) -> (1108600, 245805)           | Ki Move Relative (+1200, -110) -> (1108600, 245835)
+   Li Cut Absolute (1158600, 245805) um                          | Ki Cut Absolute (1158600, 245835) um
+   Li …                                                          | Ki … (904 more rows)
+   Li                                                            | Ki Move Relative (-1200, -110) -> (1157400, 196005)
+   Li                                                            | Ki Cut Absolute (1107400, 196005) um
+
+--- LAYER 1 start sequence: 13 vs 11 commands, 11 identical
+   Li Power 2 min = 20.0%                                        | Ki 
+   Li Power 2 max = 20.0%                                        | Ki 
+    motion: LB 1001 cmds {'88': 1, 'a8': 500, '89': 499, 'e7': 1} | KB 1001 cmds {'88': 1, 'a8': 500, '89': 499, 'e7': 1}
+    lines (A8): LB 500 | KB 500; first move LB Move Absolute (1057200, 245950) um | KB Move Absolute (1057200, 245950) um
+    step moves (89): LB ['Move Relative (+1600, -100)', 'Move Relative (-1600, -100)'] | KB ['Move Relative (+1600, -100)', 'Move Relative (-1600, -100)']
+    motion bytes identical: YES (1001 of 1001 commands byte-equal at the same position)
+
+--- LAYER 2 start sequence: 13 vs 11 commands, 11 identical
+   Li Power 2 min = 10.0%                                        | Ki 
+   Li Power 2 max = 20.0%                                        | Ki 
+    motion: LB 1001 cmds {'88': 1, 'a8': 500, '89': 499, 'e7': 1} | KB 1001 cmds {'88': 1, 'a8': 500, '89': 499, 'e7': 1}
+    lines (A8): LB 500 | KB 500; first move LB Move Absolute (957000, 245950) um | KB Move Absolute (957000, 245950) um
+    step moves (89): LB ['Move Relative (+2000, -100)', 'Move Relative (-2000, -100)'] | KB ['Move Relative (+2000, -100)', 'Move Relative (-2000, -100)']
+    motion bytes identical: YES (1001 of 1001 commands byte-equal at the same position)
+
+--- LAYER 3 start sequence: 13 vs 11 commands, 11 identical
+   Li Power 2 min = 20.0%                                        | Ki 
+   Li Power 2 max = 20.0%                                        | Ki 
+    motion: LB 1001 cmds {'88': 1, 'a8': 500, '89': 499, 'e7': 1} | KB 1001 cmds {'88': 1, 'a8': 500, '89': 499, 'e7': 1}
+    lines (A8): LB 500 | KB 500; first move LB Move Absolute (856800, 245950) um | KB Move Absolute (856800, 245950) um
+    step moves (89): LB ['Move Relative (+2400, -100)', 'Move Relative (-2400, -100)'] | KB ['Move Relative (+2400, -100)', 'Move Relative (-2400, -100)']
+    motion bytes identical: YES (1001 of 1001 commands byte-equal at the same position)
+
+--- LAYER 4 start sequence: 13 vs 11 commands, 11 identical
+   Li Power 2 min = 20.0%                                        | Ki 
+   Li Power 2 max = 20.0%                                        | Ki 
+    motion: LB 1001 cmds {'88': 1, 'a8': 500, '89': 499, 'e7': 1} | KB 1001 cmds {'88': 1, 'a8': 500, '89': 499, 'e7': 1}
+    lines (A8): LB 500 | KB 500; first move LB Move Absolute (756600, 245950) um | KB Move Absolute (756600, 245950) um
+    step moves (89): LB ['Move Relative (+2800, -100)', 'Move Relative (-2800, -100)'] | KB ['Move Relative (+2800, -100)', 'Move Relative (-2800, -100)']
+    motion bytes identical: YES (1001 of 1001 commands byte-equal at the same position)
+
+--- LAYER 5 start sequence: 13 vs 11 commands, 11 identical
+   Li Power 2 min = 20.0%                                        | Ki 
+   Li Power 2 max = 20.0%                                        | Ki 
+    motion: LB 1001 cmds {'88': 1, 'a8': 500, '89': 499, 'e7': 1} | KB 1001 cmds {'88': 1, 'a8': 500, '89': 499, 'e7': 1}
+    lines (A8): LB 500 | KB 500; first move LB Move Absolute (1158100, 340950) um | KB Move Absolute (1158100, 340950) um
+    step moves (89): LB ['Move Relative (+1800, -100)', 'Move Relative (-1800, -100)'] | KB ['Move Relative (+1800, -100)', 'Move Relative (-1800, -100)']
+    motion bytes identical: YES (1001 of 1001 commands byte-equal at the same position)
+
+--- LAYER 6 start sequence: 13 vs 11 commands, 11 identical
+   Li Power 2 min = 10.0%                                        | Ki 
+   Li Power 2 max = 20.0%                                        | Ki 
+    motion: LB 1001 cmds {'88': 1, 'a8': 500, '89': 499, 'e7': 1} | KB 1002 cmds {'88': 1, 'a8': 500, '89': 499, 'ca': 1, 'e7': 1}
+    lines (A8): LB 500 | KB 500; first move LB Move Absolute (1058900, 341950) um | KB Move Absolute (1058900, 341950) um
+    step moves (89): LB ['Move Relative (+2200, -100)', 'Move Relative (-2200, -100)'] | KB ['Move Relative (+2200, -100)', 'Move Relative (-2200, -100)']
+    motion bytes identical: no (1000 of 1002 commands byte-equal at the same position)
+--- LAYER 6 motion: 1001 vs 1002 commands, 1001 identical
+   Li                                                            | Ki Air Assist Off
+
+--- FOOTER (from Array End): 5 vs 5 commands, 3 identical
+   Li Set Memory 0x0320 (File Total Length) = 172700, 172700     | Ki Set Memory 0x0320 (File Total Length) = 172750, 172750
+   Li Set File Sum 3252526                                       | Ki Set File Sum 3238983
